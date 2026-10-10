@@ -1,0 +1,21 @@
+{{ if eq .chezmoi.os "darwin" }}### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
+export PATH="/Users/kamohara/.rd/bin:$PATH"
+### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/kamo/.local/bin:$PATH"
+{{ else -}}
+# Preserve Ubuntu's existing login and interactive shell setup.
+if [ -r "$HOME/.profile" ]; then
+    . "$HOME/.profile"
+fi
+case ":$PATH:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin:$PATH" ;;
+esac
+if locale -a 2>/dev/null | grep -Eiq '^C[.]utf-?8$'; then
+    export LANG=C.UTF-8
+    export LC_ALL=C.UTF-8
+fi
+{{ end -}}

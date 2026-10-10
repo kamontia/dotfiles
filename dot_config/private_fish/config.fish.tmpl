@@ -1,0 +1,12 @@
+{{ if eq .chezmoi.os "darwin" }}### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
+set --export --prepend PATH "/Users/kamohara/.rd/bin"
+### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
+
+
+# Added by Antigravity CLI installer
+set -gx PATH "/Users/kamo/.local/bin" $PATH
+{{ else -}}
+if not contains -- "$HOME/.local/bin" $PATH
+    set -gx PATH "$HOME/.local/bin" $PATH
+end
+{{ end -}}

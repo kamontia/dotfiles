@@ -1,0 +1,15 @@
+{{ if eq .chezmoi.os "darwin" }}
+eval "$(/opt/homebrew/bin/brew shellenv)"
+export LANG=ja_JP.UTF-8
+export LC_ALL=ja_JP.UTF-8
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/kamo/.local/bin:$PATH"
+{{ else -}}
+export PATH="$HOME/.local/bin:$PATH"
+if locale -a 2>/dev/null | grep -Eiq '^C[.]utf-?8$'; then
+    export LANG=C.UTF-8
+    export LC_ALL=C.UTF-8
+fi
+{{ end -}}

@@ -1,4 +1,4 @@
-# Compile zshrc if modified
+{{ if eq .chezmoi.os "darwin" }}# Compile zshrc if modified
 if [[ ~/.zshrc -nt ~/.zshrc.zwc ]]; then
   zcompile ~/.zshrc
 fi
@@ -164,3 +164,41 @@ export PATH="/Users/kamohara/.rd/bin:$PATH"
 export DOCKER_BUILDKIT=1
 export COMPOSE_DOCKER_CLI_BUILD=1
 export BUILDX_BUILDER=colima-builder
+{{ else -}}
+# Linux: use installed tools without downloading plugins on shell startup.
+HISTFILE=~/.zsh_history
+HISTSIZE=10000
+SAVEHIST=10000
+setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_REDUCE_BLANKS
+export PATH="$HOME/.local/bin:$PATH"
+if (( $+commands[nvim] )); then
+    export EDITOR=nvim
+    export GIT_EDITOR=nvim
+    alias vim=nvim
+fi
+export FZF_DEFAULT_OPTS_FILE=~/.fzfrc
+if (( $+commands[starship] )); then
+    eval "$(starship init zsh)"
+fi
+if (( $+commands[zoxide] )); then
+    eval "$(zoxide init zsh --cmd j)"
+fi
+if (( $+commands[mise] )); then
+    eval "$(mise activate zsh)"
+fi
+if [[ -r "$HOME/.fzf.zsh" ]]; then
+    source "$HOME/.fzf.zsh"
+fi
+if (( $+commands[eza] )); then
+    alias ls='eza --icons --git'
+    alias ll='eza -aahl --icons --git'
+fi
+if (( $+commands[yazi] )); then
+    alias y=yazi
+fi
+if (( $+commands[lazygit] )); then
+    alias lg=lazygit
+fi
+export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
+{{ end -}}

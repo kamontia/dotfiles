@@ -1,0 +1,17 @@
+# Repository documentation and verification artifacts are not home configuration.
+docs/**
+tests/**
+graphify-out/**
+CLI_GUIDE.md
+.gitignore
+{{ if ne .chezmoi.os "darwin" }}
+Library/**
+.config/karabiner/**
+.config/chezmoi/tests/**
+.config/zsh/tests/**
+.local/bin/chezmoi-fetch-notify
+configure-chezmoi-fetch-notify.sh
+Brewfile
+Makefile
+setup.sh
+{{ end }}
