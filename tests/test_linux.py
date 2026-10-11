@@ -138,6 +138,25 @@ class LinuxDotfilesTests(unittest.TestCase):
         # Assert
         self.assertEqual(result.returncode, 0, "zsh 設定の構文が無効です")
 
+    def test_fzf本体未導入でもLinuxのzsh起動にエラーがない(self) -> None:
+        # Arrange
+        zsh = shutil.which("zsh")
+        if zsh is None:
+            self.skipTest("zsh は未導入（追加インストールしない）")
+        (self.destination / ".fzf.zsh").write_text(
+            'source "$CHEZMOI_TEST_HOME/.fzf/shell/key-bindings.zsh"\n')
+        # Path references are injected into the isolated fixture without changing HOME.
+        value = self.render("dot_zshrc").replace("$HOME", "$CHEZMOI_TEST_HOME")
+        # Act
+        result = subprocess.run(
+            [zsh, "-df"], input=value, text=True, capture_output=True, check=False,
+            env={**os.environ, "PATH": "/usr/bin:/bin",
+                 "CHEZMOI_TEST_HOME": str(self.destination)}, timeout=15,
+        )
+        # Assert
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stderr, "")
+
     def test_linuxのgit設定にMac認証ヘルパーがない(self) -> None:
         # Arrange
         # Act

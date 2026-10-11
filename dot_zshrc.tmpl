@@ -186,7 +186,7 @@ fi
 if (( $+commands[mise] )); then
     eval "$(mise activate zsh)"
 fi
-if [[ -r "$HOME/.fzf.zsh" ]]; then
+if (( $+commands[fzf] )) && [[ -r "$HOME/.fzf.zsh" && -r "$HOME/.fzf/shell/key-bindings.zsh" ]]; then
     source "$HOME/.fzf.zsh"
 fi
 if (( $+commands[eza] )); then
