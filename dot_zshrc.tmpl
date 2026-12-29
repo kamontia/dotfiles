@@ -68,20 +68,6 @@ fi
 alias y='yazi'
 alias lg='lazygit'
 
-### Claude Code: bedrock by default, "claude o" for OAuth
-function claude() {
-  if [[ "$1" == "o" ]]; then
-    shift
-    command claude "$@"
-  else
-    CLAUDE_CODE_USE_BEDROCK=true \
-    AWS_PROFILE=dev \
-    AWS_REGION=ap-northeast-1 \
-    ANTHROPIC_MODEL="arn:aws:bedrock:ap-northeast-1:339712865033:application-inference-profile/pzc8ifzy7cpp" \
-    command claude "$@"
-  fi
-}
-
 ### ghq + fzf
 function ghq-fzf() {
   local src=$(ghq list -p | fzf --layout=reverse --preview "bat --color=always --style=header,grid --line-range :80 {}/(README|readme).*")

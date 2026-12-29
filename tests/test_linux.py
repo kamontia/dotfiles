@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -222,8 +223,25 @@ class LinuxDotfilesTests(unittest.TestCase):
     def test_Macのzprofileが従来と一致する(self) -> None:
         self.assert_mac_unchanged("dot_zprofile")
 
-    def test_Macのzsh設定が従来と一致する(self) -> None:
-        self.assert_mac_unchanged("dot_zshrc")
+    def test_Macのzsh設定はBedrock用の関数を除いて従来と一致する(self) -> None:
+        # Arrange
+        expected = re.sub(r"### Claude Code: bedrock by default.*?\n}\n\n", "",
+                          self.baseline("dot_zshrc"), count=1, flags=re.DOTALL)
+        # Act
+        value = self.render("dot_zshrc", "darwin")
+        # Assert
+        self.assertTrue(value == expected, "Mac の zsh 設定が想定と違います（内容は非表示）")
+
+    def test_公開するファイルにAWSのアカウント番号を含むARNがない(self) -> None:
+        # Arrange
+        account_arn = "arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:[0-9]{12}:"
+        # Act
+        result = subprocess.run(
+            ["git", "-C", str(SOURCE), "grep", "--files-with-matches", "-I", "-E", account_arn],
+            text=True, capture_output=True, check=False)
+        # Assert
+        self.assertEqual((result.returncode, result.stdout), (1, ""),
+                         "アカウント番号を含む ARN が見つかりました（値は非表示）")
 
     def test_Macのgit設定は以前のユーザー名の場所を除いて従来と一致する(self) -> None:
         # Arrange
