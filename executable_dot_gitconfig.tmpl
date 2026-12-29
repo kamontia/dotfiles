@@ -27,7 +27,7 @@
 [core]
 	quotepath = false
 	pager = delta
-	excludesFile = /Users/kamohara/.gitignore_global
+	excludesFile = ~/.gitignore_global
 [gui]
 	encoding = utf-8
 [diff]
@@ -56,10 +56,10 @@
 	layout = LOCAL,MERGED,REMOTE
 [credential "https://github.com"]
 	helper ={{ " " }}
-	helper = !/Users/kamohara/.local/share/mise/installs/gh/2.86.0/gh_2.86.0_macOS_arm64/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
 	helper ={{ " " }}
-	helper = !/Users/kamohara/.local/share/mise/installs/gh/2.86.0/gh_2.86.0_macOS_arm64/bin/gh auth git-credential
+	helper = !gh auth git-credential
 {{ else -}}
 [user]
 	name = Tatsuya Kamohara

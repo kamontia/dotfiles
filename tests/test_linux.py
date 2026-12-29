@@ -12,6 +12,7 @@ import unittest
 
 
 SOURCE = Path(__file__).resolve().parents[1]
+FAKES = SOURCE / "tests" / "fakes"
 BASELINE = "33619f637684544c555e0b87847cf56ddc082148"
 CHEZMOI = os.environ.get("CHEZMOI_TEST_BIN") or shutil.which("chezmoi") or "chezmoi"
 
@@ -47,17 +48,33 @@ class LinuxDotfilesTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, "テンプレートの生成に失敗")
         return result.stdout
 
-    def assert_mac_unchanged(self, name: str) -> None:
-        expected = subprocess.run(
+    def baseline(self, name: str) -> str:
+        return subprocess.run(
             ["git", "-C", str(SOURCE), "show", f"{BASELINE}:{name}"],
             text=True, capture_output=True, check=True,
         ).stdout
-        self.assertTrue(self.render(name, "darwin") == expected,
+
+    def assert_mac_unchanged(self, name: str) -> None:
+        self.assertTrue(self.render(name, "darwin") == self.baseline(name),
                         "Mac の既存出力が変わっています（内容は非表示）")
 
     def apply_files(self) -> None:
         result = self.command("apply", "--force", "--exclude", "scripts")
         self.assertEqual(result.returncode, 0, "隔離ディレクトリへの適用に失敗")
+
+    def mac_git(self, *arguments: str, path: str = "/usr/bin:/bin",
+                input_text: str | None = None) -> subprocess.CompletedProcess[str]:
+        """Mac 用に生成した設定だけを読ませて、実際の git を動かす。"""
+        config = self.root / "mac-gitconfig"
+        config.write_text(self.render("executable_dot_gitconfig", "darwin"))
+        shutil.copy(SOURCE / "dot_gitignore_global", self.destination / ".gitignore_global")
+        return subprocess.run(
+            ["git", *arguments], input=input_text, text=True, capture_output=True,
+            check=False, cwd=self.root, timeout=15,
+            env={"HOME": str(self.destination), "PATH": path, "LC_ALL": "C",
+                 "GIT_CONFIG_GLOBAL": str(config), "GIT_CONFIG_NOSYSTEM": "1",
+                 "GIT_TERMINAL_PROMPT": "0"},
+        )
 
     def test_linuxでMac通知の実行予定がない(self) -> None:
         # Arrange
@@ -208,8 +225,54 @@ class LinuxDotfilesTests(unittest.TestCase):
     def test_Macのzsh設定が従来と一致する(self) -> None:
         self.assert_mac_unchanged("dot_zshrc")
 
-    def test_Macのgit設定が従来と一致する(self) -> None:
-        self.assert_mac_unchanged("executable_dot_gitconfig")
+    def test_Macのgit設定は以前のユーザー名の場所を除いて従来と一致する(self) -> None:
+        # Arrange
+        old_gh = ("/Users/kamohara/.local/share/mise/installs/gh/2.86.0/"
+                  "gh_2.86.0_macOS_arm64/bin/gh")
+        expected = (self.baseline("executable_dot_gitconfig")
+                    .replace("/Users/kamohara/.gitignore_global", "~/.gitignore_global")
+                    .replace(old_gh, "gh"))
+        # Act
+        value = self.render("executable_dot_gitconfig", "darwin")
+        # Assert
+        self.assertTrue(value == expected, "Mac の git 設定が想定と違います（内容は非表示）")
+
+    def test_Macのgitは配布した除外ファイルを使う(self) -> None:
+        # Arrange
+        repository = str(self.root / "repository")
+        self.mac_git("init", "--quiet", repository)
+        # Act
+        result = self.mac_git("-C", repository, "check-ignore", "--quiet",
+                              ".claude/settings.local.json")
+        # Assert
+        self.assertEqual(result.returncode, 0, "除外ファイルが読み込まれていません")
+
+    def test_MacのgitはPATHにあるghでGitHubに認証する(self) -> None:
+        # Arrange
+        request = "protocol=https\nhost=github.com\n\n"
+        # Act
+        result = self.mac_git("credential", "fill", input_text=request,
+                              path=f"{FAKES}:/usr/bin:/bin")
+        # Assert
+        self.assertIn("password=fake-token", result.stdout)
+
+    def test_MacのgitはPATHにあるghでGistに認証する(self) -> None:
+        # Arrange
+        request = "protocol=https\nhost=gist.github.com\n\n"
+        # Act
+        result = self.mac_git("credential", "fill", input_text=request,
+                              path=f"{FAKES}:/usr/bin:/bin")
+        # Assert
+        self.assertIn("password=fake-token", result.stdout)
+
+    def test_gh未導入のMacのgitは認証に失敗して止まる(self) -> None:
+        # Arrange
+        request = "protocol=https\nhost=github.com\n\n"
+        # Act
+        result = self.mac_git("credential", "fill", input_text=request)
+        # Assert
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("password=", result.stdout)
 
     def test_Macのfish設定が従来と一致する(self) -> None:
         self.assert_mac_unchanged("dot_config/private_fish/config.fish")

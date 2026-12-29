@@ -1,0 +1,5 @@
+#!/bin/sh
+# 実物の `gh auth git-credential get` と同じ入出力で、架空の認証情報を返す。
+[ "$*" = "auth git-credential get" ] || exit 1
+sed '/^$/d'
+printf 'username=fake-user\npassword=fake-token\n'
